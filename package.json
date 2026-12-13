@@ -1,0 +1,9 @@
+{
+  "name": "rounds-on-you",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lobby drinking game: one host, everyone joins from their own phone with a link.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
