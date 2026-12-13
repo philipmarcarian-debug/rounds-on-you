@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Round's On You</title>
+<meta name="description" content="A lobby drinking game for pregames. One person hosts, everyone joins from their own phone with a link or a four-letter code.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: the card IS the screen. Each card type floods the whole phone with its own colour; home and lobby stay dark and quiet. */
+  color-scheme: dark;
+  --night:#1A0F22;
+  --night-2:#2A1A36;
+  --paper:#F6EEDF;
+  --muted:#B9A9C4;
+  --ink:#1A0F22;
+  --c-everyone:#FF8A1F;
+  --c-pick:#FF5FA2;
+  --c-vote:#6C97FF;
+  --c-never:#B892FF;
+  --c-rule:#FFD23F;
+  --c-duel:#FF5A4F;
+  --c-category:#3DDC97;
+  --c-rather:#2FD0D6;
+  --c-take:#C6F24E;
+  --c-wild:#F9A8FF;
+  --c-ruleover:#F6EEDF;
+  --display:"Bagel Fat One","Arial Black",Impact,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--night);color:var(--paper);font-family:var(--body);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+[hidden]{display:none !important}
+:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+.screen{display:none;height:100%}
+.screen.on{display:flex}
+
+/* ---------- Home, lobby, setup ---------- */
+#home,#setup{flex-direction:column;overflow-y:auto}
+.wrap{width:100%;max-width:520px;margin:0 auto;padding:28px 20px 32px;display:flex;flex-direction:column;gap:26px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(3rem,15vw,4.6rem);line-height:.9;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1 span{display:inline-block;color:var(--c-everyone);transform:rotate(-3deg)}
+.lede{margin:10px 0 0;color:var(--muted);max-width:36ch}
+h2{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;margin:0 0 10px;color:var(--muted);font-weight:800}
+.field{width:100%;background:var(--night-2);border:2px solid transparent;border-radius:14px;padding:13px 14px;font-weight:600}
+.field::placeholder{color:var(--muted)}
+.field:focus{outline:none;border-color:var(--c-everyone)}
+.addrow{display:flex;gap:8px}
+.addrow .field{flex:1;min-width:0}
+#codein{text-transform:uppercase;letter-spacing:.3em;font-weight:800;text-align:center}
+#codein::placeholder{letter-spacing:.08em;text-transform:none;font-weight:600}
+.btn{border:0;border-radius:14px;padding:13px 18px;font-weight:800;background:var(--paper);color:var(--ink)}
+.btn:disabled{background:var(--night-2);color:var(--muted)}
+.ghost{background:var(--night-2);color:var(--paper)}
+.stack{display:flex;flex-direction:column;gap:10px}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.8rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.or::before,.or::after{content:"";flex:1;height:2px;background:var(--night-2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;min-height:38px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--night-2);border:0;border-radius:999px;padding:8px 14px;font-weight:600;max-width:100%}
+button.chip{padding-right:10px}
+.chip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.chip i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--muted);color:var(--ink);display:grid;place-items:center;font-size:.8rem;font-weight:800;flex:none}
+.chip small{font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-rule)}
+.chip.me{outline:2px solid var(--c-everyone)}
+.hint{color:var(--muted);font-size:.9rem;margin:0}
+.codecard{background:var(--c-rule);color:var(--ink);border-radius:22px;padding:16px 20px 18px;transform:rotate(-1.2deg);display:flex;flex-direction:column;gap:2px}
+.codecard span{font-size:.8rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.codecard b{font-family:var(--display);font-weight:400;font-size:clamp(3.4rem,20vw,5.4rem);line-height:1;letter-spacing:.08em}
+.codecard em{font-style:normal;font-weight:600;font-size:.95rem}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;background:var(--night-2);padding:6px;border-radius:16px}
+.seg button{border:0;background:transparent;border-radius:11px;padding:10px 4px;font-weight:800;color:var(--muted)}
+.seg button small{display:block;font-weight:600;font-size:.72rem;opacity:.8}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink)}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.type{border:0;border-radius:14px;padding:12px 12px;text-align:left;font-weight:800;color:var(--ink);background:var(--tc);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.type:nth-child(odd){transform:rotate(-1deg)}
+.type:nth-child(even){transform:rotate(1deg)}
+.type em{font-style:normal;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase}
+.type[aria-pressed="false"]{background:var(--night-2);color:var(--muted);transform:none}
+.start{font-family:var(--display);font-size:1.7rem;padding:18px;border-radius:20px;background:var(--c-everyone);color:var(--ink);border:0;width:100%}
+.start:disabled{background:var(--night-2);color:var(--muted)}
+.fine{font-size:.8rem;color:var(--muted);margin:0;text-align:center}
+.linkbtn{background:none;border:0;color:var(--muted);font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:6px;align-self:flex-start}
+
+/* ---------- Game ---------- */
+#game{flex-direction:column;background:var(--bg,var(--c-everyone));color:var(--ink);transition:background-color .25s}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px}
+.bar div{display:flex;gap:8px;align-items:center}
+.pill{border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:800;font-size:.85rem}
+.pill.solid{background:var(--ink);color:var(--paper)}
+.tag{font-weight:800;letter-spacing:.2em;font-size:.85rem}
+.count{font-weight:800;font-variant-numeric:tabular-nums}
+.card{flex:1;min-height:0;padding:8px 22px 16px;display:flex;flex-direction:column;width:100%;max-width:640px;margin:0 auto;overflow-y:auto}
+.inner{display:flex;flex-direction:column;gap:18px;margin:auto 0}
+.inner.go{animation:deal .32s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes deal{from{transform:translateY(30px) rotate(-2.5deg);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.inner.go{animation:none}#game{transition:none}}
+#game{position:relative}
+#game.ping::after{content:"";position:absolute;inset:0;background:var(--ink);opacity:0;pointer-events:none;animation:flash .9s}
+@keyframes flash{0%,40%,80%,100%{opacity:0}20%,60%{opacity:.4}}
+#game.ping .youre{animation:pop .9s}
+@keyframes pop{0%,100%{transform:none}30%{transform:scale(1.35) rotate(-4deg)}60%{transform:scale(1.15) rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){#game.ping::after,#game.ping .youre{animation:none}}
+.kicker{font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:.85rem;border-bottom:3px solid var(--ink);padding-bottom:8px;align-self:flex-start}
+#dbl{background:transparent;color:var(--ink);border:3px dashed var(--ink);transform:rotate(-3deg)}
+.youre{align-self:flex-start;background:var(--ink);color:var(--paper);font-weight:800;border-radius:999px;padding:6px 14px;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
+.text{font-family:var(--display);font-size:clamp(2rem,9.5vw,3.4rem);line-height:1.02;text-wrap:balance;overflow-wrap:anywhere}
+.text.m{font-size:clamp(1.7rem,7.6vw,2.8rem)}
+.text.l{font-size:clamp(1.45rem,6.2vw,2.3rem);line-height:1.08}
+.who{background:var(--ink);color:var(--bg,var(--paper));padding:0 .18em;border-radius:.16em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.sub{font-weight:600;font-size:1.05rem;max-width:36ch}
+.poll{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:14px;padding:11px 16px;font-weight:800;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.opt[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.poll.two .opt{flex:1 1 100%}
+.results{display:flex;flex-direction:column;gap:8px;width:100%}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-weight:800;align-items:center}
+.row span{overflow-wrap:anywhere}
+.row i{grid-column:1/-1;height:10px;border-radius:5px;background:rgba(26,15,34,.18);overflow:hidden;display:block}
+.row i b{display:block;height:100%;background:var(--ink);border-radius:5px}
+.row em{font-style:normal;font-variant-numeric:tabular-nums}
+.verdict{font-family:var(--display);font-size:1.5rem;line-height:1.1;margin-top:6px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px 18px;font-weight:800;font-size:.85rem}
+.foot .status{flex:1;text-align:center;opacity:.8}
+.go-next{flex:1;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:800;padding:13px 14px;font-size:1rem}
+.sheet{position:fixed;inset:0;background:rgba(26,15,34,.72);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.sheet.on{display:flex}
+.sheet div{background:var(--c-rule);color:var(--ink);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:22px 20px 26px;max-height:80%;overflow-y:auto}
+.sheet h3{font-family:var(--display);font-weight:400;font-size:1.8rem;margin:0 0 10px}
+.sheet ul{margin:0 0 16px;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-weight:600}
+.sheet .who{color:var(--c-rule)}
+.sheet .btn{background:var(--ink);color:var(--paper);width:100%}
+
+/* ---------- End ---------- */
+#end{flex-direction:column;justify-content:center;overflow-y:auto}
+#end .wrap{gap:18px}
+#end p{margin:0;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen on">
+  <div class="wrap">
+    <header>
+      <h1>Round's<br>On <span>You</span></h1>
+      <p class="lede">Everyone joins from their own phone. Same card on every screen, votes cast in secret, results called out loud.</p>
+    </header>
+
+    <section class="stack">
+      <h2>Your name</h2>
+      <input class="field" id="myname" type="text" maxlength="16" placeholder="What do people call you?" autocomplete="off" enterkeyhint="done">
+    </section>
+
+    <section class="stack">
+      <button class="start" id="hostbtn" type="button">Host a lobby</button>
+      <div class="or">or join one</div>
+      <form class="addrow" id="joinform" autocomplete="off">
+        <input class="field" id="codein" type="text" maxlength="4" placeholder="4-letter code" autocapitalize="characters" spellcheck="false" aria-label="Lobby code">
+        <button class="btn" type="submit" id="joinbtn">Join</button>
+      </form>
+      <p class="hint" id="homehint">The host gets a code. Everyone else types it here.</p>
+    </section>
+
+    <button class="linkbtn" id="solobtn" type="button">Pass one phone around instead</button>
+    <p class="fine">For adults of legal drinking age. A sip of anything counts, water included. Nobody has to drink to play, and nobody drives after.</p>
+  </div>
+</section>
+
+<section id="setup" class="screen">
+  <div class="wrap">
+    <button class="linkbtn" id="leavebtn" type="button">Leave</button>
+
+    <section id="crew-lobby" hidden>
+      <div class="codecard">
+        <span>Lobby code</span>
+        <b id="codebig"></b>
+        <em>Send the link, or have people open this site and type the code.</em>
+        <button class="btn" id="invite" type="button" style="margin-top:12px;background:var(--ink);color:var(--paper)">Copy invite link</button>
+      </div>
+      <div class="chips" id="lobbychips"></div>
+      <p class="hint" id="lobbyhint"></p>
+      <button class="btn" id="takeover" type="button" hidden style="margin-top:12px">Take over as host</button>
+    </section>
+
+    <section id="crew-solo" hidden>
+      <h2>Who's playing</h2>
+      <form class="addrow" id="addform" autocomplete="off">
+        <input class="field" id="name" type="text" maxlength="16" placeholder="Add a name" enterkeyhint="done" aria-label="Player name">
+        <button class="btn" type="submit" id="addbtn">Add</button>
+      </form>
+      <div class="chips" id="chips"></div>
+      <p class="hint" id="crewhint"></p>
+    </section>
+
+    <div id="settings" class="stack" style="gap:26px">
+      <section>
+        <h2>Vibe</h2>
+        <div class="seg" id="vibe">
+          <button type="button" data-v="0" id="vibe-classic">Classic<small>keeps it friendly</small></button>
+          <button type="button" data-v="1" id="vibe-dark">After dark<small>half dirty, 18+</small></button>
+          <button type="button" data-v="2" id="vibe-filthy">Filthy<small>all dirty, 18+</small></button>
+        </div>
+      </section>
+      <section>
+        <h2>Pace</h2>
+        <div class="seg" id="pace">
+          <button type="button" data-v="easy" id="pace-easy">Easy<small>1 to 2 sips</small></button>
+          <button type="button" data-v="pregame" id="pace-pregame">Pregame<small>2 to 3 sips</small></button>
+          <button type="button" data-v="rowdy" id="pace-rowdy">Rowdy<small>3 to 5 sips</small></button>
+        </div>
+      </section>
+      <section>
+        <h2>Length</h2>
+        <div class="seg" id="len">
+          <button type="button" data-v="15" id="len-15">15 cards<small>quick one</small></button>
+          <button type="button" data-v="30" id="len-30">30 cards<small>about 25 min</small></button>
+          <button type="button" data-v="45" id="len-45">45 cards<small>the long haul</small></button>
+        </div>
+      </section>
+      <section>
+        <h2>Cards in the deck</h2>
+        <div class="types" id="types"></div>
+      </section>
+      <button class="start" id="start" type="button">Deal the cards</button>
+    </div>
+    <p class="fine">Sip whatever is in your cup. Cards you have seen stay out of the deck until you have been through them all.</p>
+  </div>
+</section>
+
+<section id="game" class="screen">
+  <div class="bar">
+    <div>
+      <button class="pill" id="quit" type="button">End game</button>
+      <span class="tag" id="codetag" hidden></span>
+    </div>
+    <button class="pill solid" id="rulesbtn" type="button" hidden></button>
+  </div>
+  <div class="card" id="card">
+    <div class="inner" id="inner">
+      <div class="kicker" id="kicker"></div>
+      <div class="youre" id="dbl" hidden>Double sips</div>
+      <div class="youre" id="youre" hidden>That's you</div>
+      <div class="text" id="text"></div>
+      <div class="sub" id="sub"></div>
+      <div class="poll" id="poll" hidden></div>
+    </div>
+  </div>
+  <div class="foot">
+    <button class="pill" id="back" type="button">Back</button>
+    <button class="go-next" id="next" type="button">Next card</button>
+    <span class="status" id="status" hidden></span>
+    <b class="count" id="count"></b>
+  </div>
+  <div class="sheet" id="sheet">
+    <div>
+      <h3>Rules in play</h3>
+      <ul id="rulelist"></ul>
+      <button class="btn" id="closesheet" type="button">Got it</button>
+    </div>
+  </div>
+</section>
+
+<section id="end" class="screen">
+  <div class="wrap">
+    <h1>Last <span>call</span></h1>
+    <p id="endline"></p>
+    <button class="start" id="again" type="button">Deal again, same crew</button>
+    <button class="btn ghost" id="resume" type="button">Back to the game</button>
+    <button class="btn ghost" id="tosetup" type="button">Change players or settings</button>
+    <p class="fine">Water, snacks, and a safe ride home for everyone.</p>
+  </div>
+</section>
+
+<script>
+(function(){
+"use strict";
+
+var TYPES = [
+  {id:"everyone", label:"Everybody",        weight:3},
+  {id:"pick",     label:"Called out",       weight:3},
+  {id:"vote",     label:"Most likely to",   weight:2},
+  {id:"never",    label:"Never have I ever",weight:2},
+  {id:"duel",     label:"Face-off",         weight:2},
+  {id:"rather",   label:"Would you rather", weight:2},
+  {id:"category", label:"Categories",       weight:1.5},
+  {id:"rule",     label:"New rule",         weight:1.5},
+  {id:"take",     label:"Hot take",         weight:1.5},
+  {id:"wild",     label:"Wild card",        weight:2}
+];
+var ALL_TYPES = TYPES.map(function(t){return t.id;});
+var LABEL = {ruleover:"Rule over"};
+TYPES.forEach(function(t){ LABEL[t.id] = t.label; });
+
+var P = {
+everyone:[
+"Drink {n} if you've texted an ex this year.",
+"Everyone wearing black drinks {n}.",
+"Drink {n} if your phone is under 30% battery. Show proof.",
+"Whoever arrived last drinks {n}.",
+"Youngest in the room drinks {n}. Oldest gives out {n}.",
+"Drink {n} if you went to the gym this week. Liars drink double.",
+"Everyone with more than 50 unread messages drinks {n}.",
+"Drink {n} if you've ever fallen asleep at a party.",
+"Tallest person gives out {n}. Shortest picks who else drinks.",
+"Drink {n} if you still owe someone here money.",
+"Everyone with a sibling drinks {n}. Only children give one out.",
+"Drink {n} if you skipped something to be here.",
+"Last person to touch the floor drinks {n}.",
+"Last thumb on the table drinks {n}.",
+"Drink {n} if you've cried at a movie this year.",
+"Drink {n} if you've ever been kicked out of anywhere.",
+"Anyone with an 8 a.m. tomorrow drinks {n} in self-pity.",
+"Drink {n} if you've ghosted someone this year.",
+"Cheers. Everyone drinks {n}.",
+"Drink {n} if you've ever sent a text to the wrong person.",
+"Everyone keeping a streak alive on any app drinks {n}.",
+"Whoever has the most tabs open on their phone drinks {n}.",
+"Drink {n} if you changed outfits more than once tonight.",
+"Whoever spoke last before this card drinks {n}.",
+"Drink {n} if you've been on a plane this year.",
+"Drink {n} if you've ever lost your keys on a night out.",
+"Everyone with a tattoo drinks {n}.",
+"Drink {n} if you've ever been the last one at a party.",
+"Whoever has the lowest phone battery drinks {n}.",
+"Drink {n} if you've cancelled plans this week.",
+"Everyone born in summer drinks {n}.",
+"Drink {n} if you've ever had a nickname you hated.",
+"Whoever picked the music drinks {n}.",
+"Drink {n} if you can't whistle.",
+"Left-handed people give out {n}.",
+"Drink {n} if you've ever fallen up the stairs.",
+"Drink {n} if you've never broken a bone.",
+"Everyone wearing white shoes drinks {n}.",
+"Drink {n} if you've ever lied to get out of work or class.",
+"Whoever had the most recent birthday gives out {n}.",
+"Drink {n} if you hit snooze this morning.",
+"Drink {n} if you've been in a group chat argument this month.",
+"Drink {n} if you have a roommate. Drink again if they annoy you.",
+"Whoever travelled furthest to be here gives out {n}."
+],
+pick:[
+"{a}, give out {n} however you like.",
+"{a}, do your best impression of {b}. Group votes: nailed it, {b} drinks {n}. Flopped, you do.",
+"{a}, show the last photo in your camera roll or drink {n}.",
+"{a}, read your last sent text out loud or drink {n}.",
+"{a}, tell a two-sentence story. If nobody laughs, drink {n}.",
+"{a}, close your eyes and name three things {b} is wearing. Miss one, drink {n}.",
+"{a}, guess {b}'s middle name. Wrong, you drink {n}. Right, they do.",
+"{a}, let {b} send one emoji to anyone in your contacts, or drink {n}.",
+"{a}, reveal today's screen time or drink {n}.",
+"{a}, name everyone's go-to drink. One sip per miss.",
+"{a}, stand on one leg until the next card is done. Foot down, drink {n}.",
+"{a}, give a 15-second toast to {b}. Then {b} decides who drinks {n}.",
+"{a}, play your most recent song for 10 seconds. Banger, give out {n}. Skip, drink {n}.",
+"{a}, talk in an accent until your name comes up again. Break it, drink {n}.",
+"{a}, swap seats with {b}. Slower one drinks {n}.",
+"{a}, show your most used emoji. If the group guesses it first, drink {n}.",
+"{a}, pitch {b} as a dating profile in 10 seconds. {b} scores it: under 7, you drink {n}.",
+"{a}, name five cereals in 10 seconds or drink {n}.",
+"{a}, say the alphabet backwards from J. Stumble and drink {n}.",
+"{a}, pick two people for a thumb war. Loser drinks {n}.",
+"{a}, say one thing you admire about {b}. Then you both drink {n}.",
+"{a}, guess {b}'s birthday month. Wrong, you drink {n}. Right, they do.",
+"{a}, pick the best dressed person here. They give out {n}.",
+"{a}, hum a song. First to guess it gives out {n}. Nobody gets it, you drink.",
+"{a}, do 10 seconds of your best dance or drink {n}.",
+"{a}, tell us your most embarrassing moment this year or drink {n}.",
+"{a}, the group picks a contact. Text them \"I know what you did\" or drink {n}.",
+"{a}, name three things you like about yourself in 5 seconds or drink {n}.",
+"{a}, guess {b}'s phone battery within 10%. Miss and drink {n}.",
+"{a}, show your last three searches or drink {n}.",
+"{a}, sell {b} the nearest object in 15 seconds. If {b} isn't buying, drink {n}.",
+"{a}, rank everyone here by who'd survive a horror movie. Last place drinks {n}.",
+"{a}, speak only in song lyrics until the next card. Fail and drink {n}.",
+"{a}, show your most embarrassing saved photo or drink {n}.",
+"{a}, tell {b} a secret out loud or drink {n}.",
+"{a}, call someone and sing them happy birthday, or drink {n}.",
+"{a}, do a celebrity impression. If nobody guesses it, drink {n}.",
+"{a}, say everyone's last name. One sip per miss.",
+"{a}, freestyle four lines about {b} or drink {n}.",
+"{a}, invent a handshake with {b} in 20 seconds. If the group boos, you both drink {n}.",
+"{a}, who here would you trust with your unlocked phone? They give out {n}.",
+"{a}, eyes closed: guess who taps your shoulder. Wrong and drink {n}.",
+"{a}, pick a theme song for {b}. If {b} hates it, drink {n}.",
+"{a}, do your best runway walk across the room or drink {n}."
+],
+vote:[
+"lose their phone tonight","fall asleep first","text their ex","start a dance circle",
+"order food at 3 a.m.","become famous","get lost on the way home",
+"forget a name mid-conversation","survive a zombie apocalypse","cry at a commercial",
+"adopt five cats","be late to their own wedding","go viral for the wrong reason",
+"talk their way out of a ticket","run a secret second account","befriend the bartender",
+"lose a shoe","start a business","reply to a text three days later",
+"sing karaoke without being asked","be a morning person tomorrow","win a reality show",
+"laugh at the wrong moment","leave without saying goodbye",
+"cry tonight",
+"start a group chat fight",
+"get a tattoo on a whim",
+"be the last one standing",
+"get asked for ID at 40",
+"forget their own birthday",
+"marry a stranger in Vegas",
+"spend rent on concert tickets",
+"trip over nothing",
+"text the wrong chat",
+"fall for a scam",
+"have a secret talent",
+"move abroad on a whim",
+"become a millionaire",
+"end up on the news",
+"bring home a stray animal",
+"eat something off the floor tonight",
+"lose their wallet this month",
+"binge a whole series tomorrow",
+"ghost this group chat"
+],
+never:[
+"faked a phone call to escape a conversation","forgotten where I parked","lied about my age",
+"sent a screenshot to the person in it","fallen asleep in class or at work","walked into a glass door",
+"pretended to know a song","looked up an ex's new partner","broken a bone",
+"used someone else's streaming login for over a year","eaten food off the floor","missed a flight",
+"re-gifted a present","locked myself out","said \"you too\" when the server said enjoy your meal",
+"called a teacher mom","gone to a party where I knew nobody","dyed my hair a colour I regretted",
+"muted a group chat I'm still in","bought something because of a video","waved back at someone who wasn't waving at me",
+"rehearsed an argument in the shower","lied about having plans","finished a show in one sitting",
+"cheated on a test",
+"pretended to be sick",
+"stolen something small",
+"been in a fight",
+"sung in front of a crowd",
+"slept through my stop on a bus or train",
+"cried at work or school",
+"lied on a resume",
+"forgotten a friend's birthday",
+"sent a risky text and turned my phone off",
+"been lost in a foreign country",
+"eaten a whole pizza alone",
+"blamed a fart on someone else",
+"googled myself",
+"laughed at a funeral",
+"broken something and hidden it",
+"seen something I'd call a ghost",
+"been chased by an animal",
+"peed in a pool",
+"read someone else's messages"
+],
+duel:[
+"staring contest. First to blink or laugh drinks {n}.",
+"rock paper scissors, best of three. Loser drinks {n}.",
+"thumb war. Loser drinks {n}.",
+"name dog breeds back and forth. First to stall drinks {n}.",
+"first to make the other laugh wins. Loser drinks {n}.",
+"stand on one leg. First foot down drinks {n}.",
+"say a number from 1 to 5 on three. Match and everyone else drinks {n}. No match, you two drink.",
+"trade compliments. First to hesitate or laugh drinks {n}.",
+"the group picks an artist. Trade song titles. First to stall drinks {n}.",
+"arm wrestle. Loser drinks {n}.",
+"rhyme battle. Trade rhymes for a word the group picks. First to stall drinks {n}.",
+"talk without showing your teeth. First teeth seen drinks {n}.",
+"guess each other's birthday month. Furthest off drinks {n}.",
+"the group asks one trivia question about the host. Wrong answers drink {n}.",
+"high-five with your eyes closed. Miss and you both drink {n}.",
+"name countries back and forth. First to stall or repeat drinks {n}.",
+"name fast food chains back and forth. First to stall drinks {n}.",
+"slow-motion finger sword fight. First to laugh drinks {n}.",
+"keep a straight face while the group heckles. First to crack drinks {n}.",
+"guess each other's shoe size. Furthest off drinks {n}.",
+"spell a word the group picks, backwards. Slower one drinks {n}.",
+"flip a coin and call it. Loser drinks {n}.",
+"name movies with a number in the title. First to stall drinks {n}.",
+"pat your head and rub your belly. First to mess up drinks {n}.",
+"say a tongue twister three times fast. Worst attempt drinks {n}.",
+"count the photos on your phones. Fewer photos drinks {n}.",
+"name things you'd find at a wedding. First to stall drinks {n}.",
+"odds or evens, best of three. Loser drinks {n}.",
+"balance a coaster on your head. First drop drinks {n}.",
+"name things that are yellow back and forth. First to stall drinks {n}."
+],
+category:[
+"Pizza toppings","Things in a dorm room","Car brands","Excuses for being late","Cocktails",
+"Things not to say on a first date","Hockey teams","Animated movies","Apps on your home screen",
+"Breakfast cereals","Words that rhyme with \"shot\"","Reality TV shows","Things in a junk drawer",
+"Fast food chains","Songs with a colour in the title","Canadian cities","Ice cream flavours",
+"Things that are red","Bad tattoo ideas","Sports with a ball","Bands with \"The\" in the name",
+"Chip flavours","Movie villains","Board games",
+"Things you'd bring to a desert island",
+"Beer brands",
+"Things people lie about",
+"Excuses to leave a party",
+"Famous duos",
+"Things in a gym bag",
+"Dance moves",
+"Dog names",
+"Things you regret buying",
+"Superheroes",
+"Candy bars",
+"Things that are sticky",
+"Pasta shapes",
+"Sitcoms",
+"Bad baby names",
+"Things you find at a cottage",
+"Olympic sports",
+"Video games",
+"Karaoke songs",
+"Things you shout at a hockey game",
+"Zodiac signs",
+"Types of shoes",
+"Hangover cures",
+"Things you'd find in a purse"
+],
+rather:[
+["always be 20 minutes late","always be 2 hours early"],
+["only whisper","only shout"],
+["have a rewind button","have a pause button for your life"],
+["give up coffee","give up music"],
+["speak every language","play every instrument"],
+["fight one horse-sized duck","fight a hundred duck-sized horses"],
+["read minds for a day","be invisible for a day"],
+["have hiccups forever","always feel a sneeze coming"],
+["quit social media for good","never watch a show or movie again"],
+["relive your best night","erase your worst"],
+["eat only breakfast food","eat only dinner food"],
+["make your search history public","make your camera roll public"],
+["have a personal chef","have a personal driver"],
+["be the funniest in the room","be the smartest in the room"],
+["sing everything you say","dance everywhere you walk"],
+["have winter forever","have summer forever"],
+["give a speech to 10,000 people","sing to 100"],
+["get free flights for life","get free food for life"],
+["lose your phone for a week","lose your wallet for a month"],
+["know how you die","know when you die"],
+["never have to sleep", "never have to eat"],
+["be stuck in an elevator with your ex", "be stuck in an elevator with your boss"],
+["always say what you think", "never speak again"],
+["have a third arm", "have a tail"],
+["live in a treehouse", "live on a boat"],
+["only eat spicy food", "only eat bland food"],
+["hit every green light", "never wait in a line again"],
+["be famous and broke", "be rich and unknown"],
+["have free Wi-Fi everywhere", "have free coffee everywhere"],
+["always be too hot", "always be too cold"],
+["forget your phone at home", "forget your wallet at home"],
+["see ten minutes into the future", "see ten years into the future"],
+["have a dull job that pays double", "have a dream job that pays half"],
+["only text", "only call"],
+["live without music", "live without TV"],
+["have a pet dragon", "be a dragon"],
+["sweat cheese", "cry hot sauce"],
+["be an hour early to everything", "never know what time it is"]
+],
+rule:[
+"No first names. Every slip is a sip.",
+"No pointing. Elbows only.",
+"{a} is Thumb Master. When their thumb hits the table, the last to copy drinks.",
+"Drink with your other hand only.",
+"Nobody says \"drink\", \"drank\" or \"drunk\".",
+"{a} and {b} are drinking buddies. When one drinks, both drink.",
+"Nobody says \"yes\" or \"no\".",
+"{a} is Question Master. Answer any question they ask and you drink.",
+"Start every sentence with \"Respectfully\".",
+"No phones on the table except to play. Scroll anything else and drink.",
+"No swearing. Every slip is a sip.",
+"Everyone calls {a} \"Captain\".",
+"T-rex arms. Elbows stay glued to your sides when you drink.",
+"Toast someone by name before every sip.",
+"{a} picks a banned word. Say it and drink.",
+"Before you drink, tap the table twice.",
+"Pinky out when you drink.",
+"Nicknames only. Say a real name and sip.",
+"{a} is royalty. Nobody drinks before they do.",
+"Cover your mouth when you laugh. Miss it and sip.",
+"Talk about yourself in the third person.",
+"No crossing your legs.",
+"Whoever checks the time drinks.",
+"Clap once before you speak.",
+"{a} and {b} can't speak to each other directly. Slip and both sip.",
+"Every \"like\" is a sip.",
+"No saying numbers.",
+"Stand up whenever you drink."
+],
+take:[
+"Pineapple belongs on pizza.",
+"Cereal is a soup.",
+"A hot dog is a sandwich.",
+"Night showers beat morning showers.",
+"Group chats should be muted by default.",
+"Leaving without saying goodbye is fine.",
+"Calling is better than texting.",
+"The aux should rotate every song.",
+"Splitting the bill evenly is fair.",
+"Fifteen minutes late is on time.",
+"Sequels are never better.",
+"Naps are a waste of a day.",
+"Socks in bed are acceptable.",
+"Voice notes are rude.",
+"The window seat is the best seat.",
+"Breakfast for dinner beats dinner.",
+"Read receipts should always be on.",
+"Birthdays are overrated.",
+"The pregame is better than the bar.",
+"Ketchup goes in the fridge.",
+"Reclining your seat on a plane is fine.",
+"Karaoke is fun for everyone.",
+"Double texting is fine.",
+"Cold pizza beats reheated pizza.",
+"Winter is better than summer.",
+"Dogs are better than cats.",
+"You should clap when the plane lands.",
+"A long walk is a good first date."
+],
+wild:[
+"The floor is lava. Last one with feet on the ground drinks {n}.",
+"Everyone point at the ceiling. Last one drinks {n}.",
+"Freeze. First person to move drinks {n}.",
+"Everyone swap seats. Last one sitting drinks {n}.",
+"Compliment the person on your left. The group picks the worst one, who drinks {n}.",
+"Group selfie, right now. Anyone with closed eyes drinks {n}.",
+"Count to 10 as a group, one voice at a time, no order. Two people talk at once and both drink {n}.",
+"Everyone show their lock screen. Most boring one drinks {n}.",
+"Silence. First person to talk drinks {n}.",
+"Hold up 1 to 5 fingers on three. Whoever shows the least common number drinks {n}.",
+"Everyone look down, then up at someone on three. Lock eyes and you both drink {n}.",
+"Last person to touch their nose drinks {n}.",
+"Evil laughs, one at a time. Weakest one drinks {n}.",
+"Sing one line of a song each, going around. First to blank drinks {n}.",
+"Last person to raise their drink drinks {n}.",
+"Build a story one word each, going around. Whoever kills it drinks {n}.",
+"Everyone touch something blue. Last one drinks {n}.",
+"Shortest hair drinks {n}. Longest hair gives out {n}.",
+"Whoever has the oldest phone drinks {n}.",
+"Everyone guess the time without looking. Furthest off drinks {n}.",
+"Put on a song everyone knows. Whoever fumbles the chorus drinks {n}.",
+"Phones face down in the middle. The first one to buzz, its owner drinks {n}.",
+"Everyone shout a number from 1 to 20 on three. Lowest number nobody else said gives out {n}.",
+"Everyone do your best impression of the host. The host picks the worst, who drinks {n}.",
+"Thumbs on the table. Last thumb down picks someone to drink {n}.",
+"Everyone say your age on three. Oldest gives out {n}, youngest drinks {n}."
+]
+};
+
+/* After dark: mixed into the deck when the host switches it on. */
+var X = {
+"everyone": [
+"Drink {n} if you've hooked up with someone you met this year.",
+"Drink {n} if there's a dating app on your phone right now.",
+"Drink {n} if you've ever sent a nude.",
+"Single people drink {n}. Taken people give one out.",
+"Drink {n} if you've kissed someone in this room.",
+"Drink {n} if you've had a one-night stand.",
+"Drink {n} if there's someone you'd text right now if you were braver.",
+"Drink {n} if you've been walked in on.",
+"Drink {n} if you've had a friend with benefits.",
+"Drink {n} if your body count is in double digits. No questions asked.",
+"Drink {n} if you've hooked up somewhere you shouldn't have.",
+"Drink {n} if you've ever faked it.",
+"Whoever kissed someone most recently gives out {n}.",
+"Drink {n} if you have a crush nobody here knows about.",
+"Drink {n} if you've matched with a friend's ex.",
+"Drink {n} if you've gone skinny dipping.",
+"Drink {n} if you've ever had a sex dream about someone you know.",
+"Drink {n} if you've made out with someone and never learned their name.",
+"Drink {n} if you've hooked up with a coworker or classmate.",
+"Drink {n} if you've sexted at work or in class.",
+"Drink {n} if you own a toy. No follow-up questions.",
+"Drink {n} if you've ever been friend-zoned.",
+"Drink {n} if you've had a crush on a teacher or a boss.",
+"Drink {n} if you've kissed a friend's sibling.",
+"Drink {n} if you've been caught checking someone out.",
+"Drink {n} if you've had sex this month. Drink again if it was this week.",
+"Drink {n} if you've called someone the wrong name in bed.",
+"Drink {n} if you've been on a date this month.",
+"Drink {n} if you've hooked up with a roommate or a neighbour.",
+"Drink {n} if you've looked at a crush's profile today.",
+"Drink {n} if you've had a threesome, or seriously thought about one.",
+"Whoever has been single the longest gives out {n}.",
+"Drink {n} if you've used a pickup line that actually worked.",
+"Drink {n} if you've ever been the other person.",
+"Drink {n} if you've had a hickey you had to hide.",
+"Drink {n} if you've hooked up with someone and regretted it by breakfast."
+],
+"pick": [
+"{a}, describe your worst hookup in five words or drink {n}.",
+"{a}, rate your last kiss out of 10 or drink {n}.",
+"{a}, read out the last flirty text you sent or drink {n}.",
+"{a}, reveal your body count or drink {n}.",
+"{a}, who here would you swipe right on? Answer or drink {n}.",
+"{a}, show your most recent dating app match or drink {n}.",
+"{a}, name your biggest turn-on or drink {n}.",
+"{a}, give {b} your best pickup line. If {b} cringes, drink {n}.",
+"{a}, tell the story of your first kiss in 15 seconds or drink {n}.",
+"{a}, name your celebrity hall pass or drink {n}.",
+"{a}, whisper something flirty to {b}. {b} rates it: under 7, drink {n}.",
+"{a}, name the weirdest place you've hooked up or drink {n}.",
+"{a}, name your biggest ick or drink {n}.",
+"{a}, kiss, marry, block: the group picks three names. Answer or drink {n}.",
+"{a}, write {b}'s dating profile bio out loud. If {b} rejects it, drink {n}.",
+"{a}, confess a crush you never acted on or drink {n}.",
+"{a}, name a sex position in three seconds or drink {n}.",
+"{a}, describe your type using only people in this room, or drink {n}.",
+"{a}, what's the boldest thing you've done to get someone's attention? Tell it or drink {n}.",
+"{a}, read the last thing you typed in a dating app or drink {n}.",
+"{a}, name the hottest person you've ever hooked up with or drink {n}.",
+"{a}, what's your go-to move to seal the deal? Tell it or drink {n}.",
+"{a}, guess who here is the best kisser. They give out {n}.",
+"{a}, tell us your most awkward bedroom moment or drink {n}.",
+"{a}, say the dirtiest thing you're willing to say out loud, or drink {n}.",
+"{a}, lights on or lights off? Explain yourself or drink {n}.",
+"{a}, name a song on your hookup playlist or drink {n}.",
+"{a}, guess {b}'s biggest turn-on. If {b} says wrong, drink {n}.",
+"{a}, who was your last sex dream about? Answer or drink {n}.",
+"{a}, give {b} a 10-second shoulder massage or drink {n}.",
+"{a}, moan the first line of the national anthem or drink {n}.",
+"{a}, name three places on your hookup bucket list or drink {n}.",
+"{a}, what's the fastest you've gone from hello to kissing? Answer or drink {n}.",
+"{a}, text your most recent match \"u up?\" or drink {n}.",
+"{a}, order a pizza out loud as seductively as you can. If the group isn't convinced, drink {n}.",
+"{a}, tell us your favourite position or drink {n}.",
+"{a}, name a kink you're curious about or drink {n}.",
+"{a}, describe your last hookup using only a movie title, or drink {n}.",
+"{a}, who in this room has the best body? They give out {n}.",
+"{a}, tell {b} what you'd write in their Valentine's card. If {b} blushes, give out {n}."
+],
+"vote": [
+"have the highest body count",
+"hook up tonight",
+"send a risky text tonight",
+"be hiding a situationship",
+"get caught making out",
+"be the best kisser",
+"be into something weird",
+"go home with a stranger",
+"fall for a one-night stand",
+"have nudes on their phone right now",
+"be the loudest",
+"flirt their way out of trouble",
+"date two people at once",
+"get back with their ex",
+"make the first move",
+"have the wildest search history",
+"hook up with a friend's ex",
+"have a secret dating app profile",
+"own the most toys",
+"have a secret kink",
+"sleep with a coworker",
+"send a nude to the wrong person",
+"join the mile high club",
+"end up with a sugar daddy or mommy",
+"get caught in public",
+"be a heartbreaker",
+"have a one-night stand this month",
+"kiss someone here tonight",
+"be the freakiest",
+"marry a hookup",
+"have the dirtiest mind",
+"sleep with a friend's ex",
+"fall in love on vacation",
+"be terrible at dirty talk",
+"film it",
+"still be thinking about their ex"
+],
+"never": [
+"hooked up with someone in this room",
+"sent a nude",
+"had a one-night stand",
+"been walked in on",
+"hooked up in a car",
+"faked it",
+"had a friend with benefits",
+"kissed someone whose name I didn't know",
+"had a crush on a friend's sibling",
+"gone skinny dipping",
+"kissed more than one person in a night",
+"had a sex dream about someone here",
+"lied about my body count",
+"hooked up with an ex after the breakup",
+"made out in a bathroom at a party",
+"slid into a DM and regretted it",
+"matched with a coworker or classmate",
+"done the walk of shame",
+"sexted the wrong person",
+"hooked up outdoors",
+"sent a nude to the wrong person",
+"hooked up with a coworker",
+"been in a threesome",
+"used a toy with someone",
+"had a pregnancy scare",
+"hooked up on a first date",
+"been to a strip club",
+"role-played",
+"hooked up at work or school",
+"made a sex tape",
+"been caught by a roommate",
+"hooked up with a friend's ex",
+"kissed someone of the same sex",
+"had phone sex",
+"been the other person",
+"hooked up in a pool or hot tub",
+"fallen asleep in the middle of it",
+"been with two people in one day",
+"hooked up at a wedding",
+"brought food into the bedroom"
+],
+"duel": [
+"name sex positions back and forth. First to stall drinks {n}.",
+"trade pickup lines. First to laugh drinks {n}.",
+"hold eye contact and say \"I want you\" with a straight face. First to crack drinks {n}.",
+"most seductive walk across the room. The group votes and the loser drinks {n}.",
+"guess each other's body count. Furthest off drinks {n}.",
+"flirt with each other for 20 seconds. First to break character drinks {n}.",
+"name turn-ons back and forth. First to stall drinks {n}.",
+"best bedroom eyes. The group votes and the loser drinks {n}.",
+"trade the worst pickup lines you know. First to laugh drinks {n}.",
+"name turn-offs back and forth. First to stall drinks {n}.",
+"give a chair a 10-second lap dance each. The group votes and the loser drinks {n}.",
+"name places people hook up. First to stall or repeat drinks {n}.",
+"say something dirty in your most boring voice, taking turns. First to laugh drinks {n}.",
+"read your last text in your sexiest voice. The group votes and the loser drinks {n}.",
+"name things you'd find in a sex shop. First to stall drinks {n}.",
+"best fake moan. The group votes and the loser drinks {n}.",
+"name porn categories back and forth. First to stall drinks {n}.",
+"describe your ideal night in five words each. The group votes and the loser drinks {n}.",
+"compliment each other's bodies back and forth. First to blush or laugh drinks {n}.",
+"guess each other's favourite position. Wrong guesses drink {n}.",
+"seduce the nearest object for 10 seconds each. The group votes and the loser drinks {n}.",
+"name famous people you'd say yes to, back and forth. First to stall drinks {n}.",
+"say \"take me now\" in three different accents. Worst set drinks {n}.",
+"name kinks back and forth. First to stall drinks {n}."
+],
+"category": [
+"Sex positions",
+"Things you'd hear in a bedroom",
+"Pickup lines",
+"Places to hook up",
+"Turn-offs",
+"Turn-ons",
+"Dating app red flags",
+"Words for hooking up",
+"Things you shouldn't yell in bed",
+"Worst places to get caught",
+"Nicknames for body parts",
+"Reasons to end a date early",
+"Songs to make out to",
+"Excuses for leaving in the morning",
+"Types of kisses",
+"Things in a bedside drawer",
+"Icks",
+"Things you'd find in a sex shop",
+"Porn categories",
+"Kinks",
+"Things you'd say to end a hookup",
+"Places you'd never hook up",
+"Sexy movie scenes",
+"Celebrity crushes",
+"Things that kill the mood",
+"Lube flavours",
+"Dirty words for sex",
+"Things you whisper in someone's ear",
+"Hookup songs",
+"Roleplay scenarios",
+"Types of underwear",
+"Bad things to say after sex",
+"Places for a hickey",
+"Excuses for a late-night text",
+"Things on a hookup bucket list",
+"Jobs that sound sexy"
+],
+"rather": [
+[
+"never kiss again",
+"never cuddle again"
+],
+[
+"read every text your crush sends about you",
+"never know what they think"
+],
+[
+"hook up with your ex",
+"hook up with your ex's best friend"
+],
+[
+"only ever have morning sex",
+"only ever have midnight sex"
+],
+[
+"date someone great in bed but boring",
+"date someone hilarious but bad in bed"
+],
+[
+"give up kissing",
+"give up oral"
+],
+[
+"know everyone's body count",
+"have nobody ever know yours"
+],
+[
+"always have the lights on",
+"always have the lights off"
+],
+[
+"be walked in on by your parents",
+"walk in on your parents"
+],
+[
+"sext the wrong person",
+"get a sext meant for someone else"
+],
+[
+"always be the big spoon",
+"always be the little spoon"
+],
+[
+"have a perfect first kiss",
+"have a perfect first date"
+],
+[
+"get a hall pass",
+"give a hall pass"
+],
+[
+"date your type who can't kiss",
+"date not your type who's the best kisser alive"
+],
+[
+"have a threesome with two strangers",
+"have a threesome with two friends"
+],
+[
+"have your search history read aloud",
+"have your DMs read aloud"
+],
+[
+"have great sex once a month",
+"have okay sex every day"
+],
+[
+"be tied up",
+"do the tying"
+],
+[
+"have your ex see your search history",
+"have your parents see it"
+],
+[
+"only do it in the shower",
+"only do it in a car"
+],
+[
+"have a partner who's too loud",
+"have a partner who's totally silent"
+],
+[
+"never have foreplay again",
+"only ever have foreplay"
+],
+[
+"sleep with your celebrity crush once",
+"date them for a year with no sex"
+],
+[
+"be caught by a roommate",
+"catch your roommate"
+],
+[
+"get a nude from your boss",
+"send one to your boss"
+],
+[
+"give a lap dance",
+"get a lap dance"
+],
+[
+"be called the wrong name in bed",
+"call someone the wrong name in bed"
+],
+[
+"hook up with a friend and make it awkward forever",
+"never hook up with a friend again"
+],
+[
+"have every hookup rated publicly",
+"never find out how you did"
+],
+[
+"do it surrounded by mirrors",
+"do it in total darkness forever"
+],
+[
+"talk dirty in a baby voice",
+"talk dirty in a pirate voice"
+],
+[
+"have a one-night stand with a stranger",
+"have one with someone in this room"
+]
+],
+"rule": [
+"{a} ends every sentence with \"in bed\".",
+"Everyone calls {a} \"babe\".",
+"Wink before every sip.",
+"Say \"hard\", \"long\" or \"wet\" and you drink.",
+"{a} and {b} hold eye contact whenever either one drinks.",
+"Blow someone a kiss before every sip.",
+"Every sentence has to sound like a pickup line.",
+"Say \"that's what she said\" whenever it fits. Miss one and sip.",
+"Everyone talks in their bedroom voice.",
+"{a} lets out a little moan before every sip.",
+"Compliment someone's looks before you drink.",
+"{a} is the Tease. If they wink at you, you drink.",
+"Bite your lip before every sip.",
+"{a} and {b} are on a date and must call each other \"honey\".",
+"Nobody says \"it\". Say it and sip."
+],
+"take": [
+"Texting first is a turn-on.",
+"Body count matters.",
+"You can stay friends with an ex.",
+"Sleeping together on the first date is fine.",
+"Size matters.",
+"Flirting while taken is cheating.",
+"A situationship is a waste of time.",
+"A good kisser beats good looks.",
+"Going through your partner's phone is never OK.",
+"Friends with benefits never works.",
+"Morning beats night.",
+"Dirty talk is overrated.",
+"Liking an ex's photo means something.",
+"Making out at a party is fair game.",
+"A kiss on the first date is expected.",
+"Exes should be blocked.",
+"Sexting someone else is cheating.",
+"Chemistry matters more than looks.",
+"You should tell a partner your body count.",
+"Jealousy is a turn-on.",
+"Sleeping with a friend ruins the friendship.",
+"The talking stage is the best stage.",
+"Toys in the bedroom are for everyone.",
+"Makeup sex is the best sex.",
+"A one-night stand can turn into love.",
+"Watching porn in a relationship is fine.",
+"Couples kissing in public is gross.",
+"Sending nudes is always a bad idea.",
+"Lights off is better.",
+"Cuddling after is mandatory."
+],
+"wild": [
+"Rate your own kissing out of 10 on three. Highest and lowest drink {n}.",
+"Everyone point at the biggest flirt. Most fingers gives out {n}.",
+"Body count: over or under five? Thumbs up or down on three. The smaller side drinks {n}.",
+"Say your type in three words, going around. Most specific drinks {n}.",
+"Everyone point at who you'd kiss in this room. Two people pointing at each other both drink {n}.",
+"Whoever texted a crush most recently drinks {n}.",
+"Flirting faces, one at a time. Worst one drinks {n}.",
+"Anyone who has kissed someone in this room drinks {n}. No names needed.",
+"Everyone moans, going around. Least convincing drinks {n}.",
+"Everyone point at who'd be best in bed. Most fingers gives out {n}.",
+"Hands up if you've hooked up this month. Hands up drink {n}.",
+"Everyone say your favourite position on three. Anyone who matches drinks {n}.",
+"Everyone point at who has the highest body count. Most fingers drinks {n}.",
+"Pickup lines, going around. The group picks the worst one, who drinks {n}.",
+"Rate your own flirting out of 10 on three. Anyone who said 10 drinks {n}.",
+"Say where your wildest hookup was, going around. Tamest answer drinks {n}.",
+"Seductive eye contact with the person on your left. First pair to laugh drinks {n}.",
+"Hold up fingers for how many people here you'd kiss. Highest number drinks {n}.",
+"One word each, going around, to build the dirtiest sentence you can. Whoever kills it drinks {n}.",
+"Everyone point at who has the dirtiest mind. Most fingers gives out {n}.",
+"Everyone name their celebrity crush on three. Anyone who shares one drinks {n}.",
+"Dirtiest word you know, going around. First to repeat or pass drinks {n}."
+]
+};
+
+var SIPS = {easy:[1,2], pregame:[2,3], rowdy:[3,5]};
+var LENS = [15,30,45];
+var RULE_LEN = 5, KEY = "roundsonyou.v1", SKEY = "roundsonyou.session";
+var POLL = {vote:1, never:1, rather:1, take:1};
+
+/* S is plain JSON: the one-phone game plus what this phone last chose. */
+var S = {
+  mode:"home", screen:"home", players:[], pace:"pregame", len:30,
+  types:ALL_TYPES.slice(), spicy:0, base:0, offs:{}, seed:0, cur:0, name:"", code:""
+};
+/* L is the live lobby: nothing in it is stored. */
+var L = {room:null, nr:null, peers:[], host:null, g:null, myG:null, unsub:null, joinedAt:0, deckKey:"", deck:[], shown:-1, pollSig:""};
+var soloDeck = [];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function cleanName(s){ return typeof s==="string" ? s.replace(/\s+/g," ").trim().slice(0,16) : ""; }
+function fillHTML(t,a,b){
+  return esc(t).replace(/\{(a|b)\}/g,function(_,k){ return '<span class="who">'+esc(k==="a"?a:b)+'</span>'; });
+}
+function rng(seed){
+  var s = seed>>>0;
+  return function(){ s=(s+0x6D2B79F5)>>>0; var t=s; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; };
+}
+function newSeed(){ return Math.floor(Math.random()*4294967295); }
+
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify({v:2,players:S.players,pace:S.pace,len:S.len,types:S.types,spicy:S.spicy,name:S.name})); }catch(e){}
+}
+function load(){
+  try{
+    var d = JSON.parse(localStorage.getItem(KEY)||"null");
+    if(!d) return;
+    if(Array.isArray(d.players)) S.players = d.players.map(cleanName).filter(Boolean).slice(0,20);
+    if(SIPS[d.pace]) S.pace = d.pace;
+    if(LENS.indexOf(d.len)>=0) S.len = d.len;
+    if(Array.isArray(d.types)){ var ok = ALL_TYPES.filter(function(x){return d.types.indexOf(x)>=0;}); if(d.v!==2) ok = ok.concat(["take","wild"]); if(ok.length) S.types = ok; }
+    S.spicy = lvl(d.spicy);
+    S.name = cleanName(d.name);
+  }catch(e){}
+}
+function saveSession(){
+  try{ localStorage.setItem(SKEY, JSON.stringify({code:S.code, g:L.myG, at:Date.now()})); }catch(e){}
+}
+function loadSession(code){
+  try{
+    var d = JSON.parse(localStorage.getItem(SKEY)||"null");
+    if(d && d.code===code && Date.now()-d.at < 4*3600*1000) return validG(d.g);
+  }catch(e){}
+  return null;
+}
+
+/* ---------- Deck: the same seed and settings give the same deck on every phone ---------- */
+function buildDeck(cfg){
+  var rand = rng(cfg.seed), pools = {}, drawn = {}, offs = cfg.offs || {}, turns = {}, deck = [], last = null, ends = [], liveRules = 0, ruleSeq = 0;
+  function rnd(n){ return Math.floor(rand()*n); }
+  function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t;} return a; }
+  cfg.players.forEach(function(p){ turns[p]=0; });
+  /* Each pool has one fixed order per phone-owner (cfg.base). A game picks up where the last one stopped,
+     so a card only comes back after every other card of its kind has been played. */
+  function draw(type){
+    var hot = false;
+    if(cfg.spicy && X[type]){
+      /* Prefer whichever pool still has unseen cards; coin-flip only when both do. */
+      var cyc = function(k, src){ return Math.floor(((offs[k]||0) + (drawn[k]||0)) / src.length); };
+      var cs = cyc(type+"+", X[type]), cc = cyc(type, P[type]), flip = rand()<0.6;
+      hot = cfg.spicy>=2 ? true : cs<cc ? true : cs>cc ? false : flip;
+    }
+    var key = type + (hot ? "+" : ""), src = hot ? X[type] : P[type];
+    var idx = (offs[key]||0) + (drawn[key]||0); drawn[key] = (drawn[key]||0)+1;
+    var cycle = Math.floor(idx/src.length), id = key+"#"+cycle;
+    if(!pools[id]){
+      var h = 0; for(var q=0;q<key.length;q++) h = (h*31 + key.charCodeAt(q))>>>0;
+      var r2 = rng((cfg.base + h + cycle*7919)>>>0), a = src.slice();
+      for(var z=a.length-1;z>0;z--){ var j=Math.floor(r2()*(z+1)), t=a[z]; a[z]=a[j]; a[j]=t; }
+      pools[id] = a;
+    }
+    return pools[id][idx % src.length];
+  }
+  function player(not){
+    var c = cfg.players.filter(function(p){return p!==not;});
+    var min = Math.min.apply(null, c.map(function(p){return turns[p];}));
+    c = c.filter(function(p){return turns[p]===min;});
+    var p = c[rnd(c.length)]; turns[p]++; return p;
+  }
+  function sips(){
+    var r = SIPS[cfg.pace], n = r[0]+rnd(r[1]-r[0]+1);
+    return n + (n===1 ? " sip" : " sips");
+  }
+  function withSips(t){ return t.replace(/\{n\}/g, function(){ return sips(); }); }
+  var enabled = TYPES.filter(function(t){return cfg.types.indexOf(t.id)>=0;});
+
+  for(var i=0;i<cfg.len;i++){
+    for(var e=ends.length-1;e>=0;e--){
+      if(ends[e].at<=i){
+        deck.push({type:"ruleover", t:ends[e].t, a:ends[e].a, b:ends[e].b, sub:"That rule is done. Back to normal.", rid:ends[e].rid});
+        ends.splice(e,1); liveRules--;
+      }
+    }
+    var opts = enabled.filter(function(t){
+      if(enabled.length>1 && t.id===last) return false;
+      if(t.id==="rule" && (liveRules>=2 || cfg.len-i<4)) return false;
+      return true;
+    });
+    if(!opts.length) opts = enabled.filter(function(t){return t.id!=="rule";});
+    if(!opts.length) opts = enabled;
+    var total = opts.reduce(function(s,t){return s+t.weight;},0), r = rand()*total, type = opts[0].id;
+    for(var k=0;k<opts.length;k++){ r-=opts[k].weight; if(r<=0){ type=opts[k].id; break; } }
+    last = type;
+
+    var raw = draw(type), c = {type:type, a:"", b:""};
+    if(type==="everyone"){ c.t = withSips(raw); }
+    else if(type==="pick"){
+      c.a = player(); if(raw.indexOf("{b}")>=0) c.b = player(c.a);
+      c.t = withSips(raw);
+    }
+    else if(type==="vote"){
+      c.n = sips(); c.t = "Most likely to " + raw + "?";
+      c.sub = "Count to three and point. Most fingers drinks " + c.n + ".";
+      c.lsub = "Vote on your phone. Most votes drinks " + c.n + ".";
+    }
+    else if(type==="never"){
+      c.n = sips(); c.t = "Never have I ever " + raw + ".";
+      c.sub = "If you have, drink " + c.n + ".";
+      c.lsub = "Own up on your phone. If you have, drink " + c.n + ".";
+    }
+    else if(type==="duel"){
+      c.a = player(); c.b = player(c.a);
+      var cut = raw.indexOf(". ");
+      c.t = "{a} vs {b}: " + raw.slice(0,cut+1);
+      c.sub = withSips(raw.slice(cut+2));
+    }
+    else if(type==="rather"){
+      c.n = sips(); c.opts = raw; c.t = raw[0] + " or " + raw[1] + "?";
+      c.sub = "Would you rather. Vote on three: left hand for the first, right for the second. The smaller side drinks " + c.n + ". A tie means everyone drinks.";
+      c.lsub = "Would you rather. Pick on your phone. The smaller side drinks " + c.n + ". A tie means everyone drinks.";
+    }
+    else if(type==="take"){
+      c.n = sips(); c.opts = ["Agree","Disagree"]; c.t = raw;
+      c.sub = "Hot take. Thumbs up or down on three. The smaller side drinks " + c.n + ". A tie means everyone drinks.";
+      c.lsub = "Hot take. Agree or disagree on your phone. The smaller side drinks " + c.n + ". A tie means everyone drinks.";
+    }
+    else if(type==="wild"){ c.t = withSips(raw); }
+    else if(type==="category"){
+      c.a = player(); c.t = raw;
+      c.sub = withSips("{a} starts, then go clockwise. First to stall or repeat drinks {n}.");
+    }
+    else if(type==="rule"){
+      c.a = player(); if(raw.indexOf("{b}")>=0) c.b = player(c.a);
+      c.t = raw; c.sub = "Lasts " + RULE_LEN + " cards. Break it and take a sip.";
+      c.rid = ++ruleSeq; liveRules++;
+      ends.push({at:i+RULE_LEN+1, t:c.t, a:c.a, b:c.b, rid:c.rid});
+    }
+    if(type!=="rule" && rand()<0.1) c.dbl = 1;
+    deck.push(c);
+  }
+  deck.used = drawn;
+  return deck;
+}
+/* What this phone has already dealt, kept across games and nights. */
+function loadSeen(){
+  var d = null;
+  try{ d = JSON.parse(localStorage.getItem(KEY+".seen")||"null"); }catch(e){}
+  if(!d || typeof d!=="object" || !d.base) d = {base:newSeed()||1, offs:{}};
+  d.offs = cleanOffs(d.offs);
+  return d;
+}
+function lvl(x){ x = x===true ? 1 : Math.floor(+x)||0; return x<0 ? 0 : x>2 ? 2 : x; }
+function cleanOffs(o){
+  var out = {};
+  if(o && typeof o==="object") ALL_TYPES.forEach(function(t){ [t,t+"+"].forEach(function(k){ var n = Math.floor(+o[k]); if(n>0 && n<1e7) out[k]=n; }); });
+  return out;
+}
+function dealt(seen, deck){
+  var offs = {}; Object.keys(seen.offs).forEach(function(k){ offs[k]=seen.offs[k]; });
+  Object.keys(deck.used).forEach(function(k){ offs[k] = (offs[k]||0) + deck.used[k]; });
+  try{ localStorage.setItem(KEY+".seen", JSON.stringify({base:seen.base, offs:offs})); }catch(e){}
+}
+function activeRules(deck, cur){
+  var live = [];
+  for(var i=0;i<=cur && i<deck.length;i++){
+    var c = deck[i];
+    if(c.type==="rule") live.push(c);
+    else if(c.type==="ruleover") live = live.filter(function(r){return r.rid!==c.rid;});
+  }
+  return live;
+}
+
+/* ---------- Lobby state, carried in the host's presence ---------- */
+function validG(g){
+  if(!g || typeof g!=="object") return null;
+  if(["lobby","playing","ended"].indexOf(g.st)<0) return null;
+  if(!SIPS[g.pace] || LENS.indexOf(g.len)<0 || !Array.isArray(g.types)) return null;
+  var types = ALL_TYPES.filter(function(x){return g.types.indexOf(x)>=0;});
+  if(!types.length) return null;
+  var roster = Array.isArray(g.roster) ? g.roster.map(cleanName).filter(Boolean).slice(0,20) : [];
+  if(g.st!=="lobby" && roster.length<2) return null;
+  return {
+    ht:+g.ht||0, st:g.st, pace:g.pace, len:g.len, types:types, roster:roster,
+    spicy:lvl(g.spicy), base:(+g.base||0)>>>0, offs:cleanOffs(g.offs), seed:(+g.seed||0)>>>0, cur:Math.max(0,Math.floor(+g.cur||0)), rev:Math.floor(+g.rev), hn:cleanName(g.hn)
+  };
+}
+function players(){
+  return L.peers.filter(function(p){ return p.kind!=="agent" && p.presence && cleanName(p.presence.n); })
+    .map(function(p){ return {peer:p.peer, name:cleanName(p.presence.n), j:+p.presence.j||0, me:!!(p.isMe&&p.sameTab), v:p.presence.v}; })
+    .sort(function(x,y){ return x.j-y.j || (x.peer<y.peer?-1:1); });
+}
+function amHost(){ return !!(L.host && L.host.isMe && L.host.sameTab); }
+function lobbyDeck(g){
+  var key = [g.seed,g.base,g.spicy,JSON.stringify(g.offs),g.pace,g.len,g.types.join(),g.roster.join("\u0001")].join("|");
+  if(key!==L.deckKey){ L.deckKey = key; L.deck = buildDeck({seed:g.seed,base:g.base,offs:g.offs,spicy:g.spicy,pace:g.pace,len:g.len,types:g.types,players:g.roster}); }
+  return L.deck;
+}
+function pushG(patch){
+  if(!L.nr) return;
+  var g = {}, base = L.myG || L.g || {};
+  Object.keys(base).forEach(function(k){ g[k]=base[k]; });
+  Object.keys(patch).forEach(function(k){ g[k]=patch[k]; });
+  g.hn = S.name;
+  L.myG = g; saveSession();
+  L.nr.presence({g:g}).catch(function(){});
+  L.peers = L.nr.peers(); syncLobby();
+}
+function syncLobby(){
+  if(S.mode!=="lobby") return;
+  var best = null, bg = null;
+  L.peers.forEach(function(p){
+    var g = p.presence && validG(p.presence.g);
+    if(g && (!bg || g.ht>bg.ht || (g.ht===bg.ht && p.peer>best.peer))){ best=p; bg=g; }
+  });
+  L.host = best; if(bg) L.g = bg;
+  if(L.myG && best && !(best.isMe && best.sameTab)){ L.myG = null; saveSession(); L.nr.presence({g:null}).catch(function(){}); }
+  var g = L.g;
+  if(!g || g.st==="lobby"){ show("setup"); renderSetup(); }
+  else if(g.st==="playing"){ show("game"); renderCard(); }
+  else { show("end"); renderEnd(); }
+}
+
+function randomCode(){ var a="BCDFGHJKLMNPQRSTVWXZ", s=""; for(var i=0;i<4;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
+
+function enterLobby(code, asHost){
+  var name = cleanName($("myname").value);
+  if(!name){ $("homehint").textContent = "Type your name first."; $("myname").focus(); return; }
+  if(!L.room) return;
+  S.name = name; save();
+  $("hostbtn").disabled = $("joinbtn").disabled = true;
+  $("homehint").textContent = asHost ? "Opening your lobby…" : "Joining " + code + "…";
+  L.room.join(code.toLowerCase()).then(function(nr){
+    L.nr = nr; S.code = code; S.mode = "lobby"; L.g = null; L.host = null; L.myG = null; L.shown = -1; L.joinedAt = Date.now();
+    try{ location.hash = code; sessionStorage.setItem("roy.in", code); }catch(e){}
+    var pres = {n:name, j:L.joinedAt, v:null};
+    var resume = loadSession(code);
+    if(asHost) L.myG = {ht:Date.now(), st:"lobby", pace:S.pace, len:S.len, types:S.types, spicy:S.spicy, base:0, offs:{}, roster:[], seed:0, cur:0, rev:-1, hn:name};
+    else if(resume){ resume.ht = Date.now(); L.myG = resume; }
+    if(L.myG) pres.g = L.myG;
+    nr.presence(pres).catch(function(){});
+    saveSession();
+    L.unsub = nr.onPeers(function(ch){ L.peers = ch.peers; fixNameClash(); syncLobby(); }, function(){ leaveLobby("The lobby connection dropped. Join again with the same code."); });
+    L.peers = nr.peers(); syncLobby();
+  }).catch(function(){
+    lightHome();
+    $("homehint").textContent = "Couldn't open that lobby. Check your connection and try again.";
+  });
+}
+function fixNameClash(){
+  var ps = players(), me = ps.filter(function(p){return p.me;})[0];
+  if(!me) return;
+  var clash = ps.some(function(p){ return !p.me && p.name.toLowerCase()===me.name.toLowerCase() && (p.j<me.j || (p.j===me.j && p.peer<me.peer)); });
+  if(clash){
+    S.name = cleanName(S.name.slice(0,13) + " " + (2+Math.floor(Math.random()*8)));
+    L.nr.presence({n:S.name}).catch(function(){});
+  }
+}
+function leaveLobby(msg){
+  if(L.unsub){ try{L.unsub();}catch(e){} }
+  if(L.nr){ L.nr.leave().catch(function(){}); }
+  L.nr = null; L.unsub = null; L.peers = []; L.g = null; L.host = null; L.myG = null;
+  try{ localStorage.removeItem(SKEY); sessionStorage.removeItem("roy.in"); history.replaceState(null,"",location.pathname); }catch(e){}
+  S.mode = "home"; S.code = "";
+  show("home"); lightHome();
+  if(msg) $("homehint").textContent = msg;
+}
+
+/* ---------- "That's you" alert: buzz where the phone allows it, plus a chime and a screen flash ---------- */
+var AC = null;
+function unlockAudio(){
+  try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); }catch(e){}
+}
+document.addEventListener("pointerdown", unlockAudio);
+function ping(){
+  var game = $("game"); game.classList.remove("ping"); void game.offsetWidth; game.classList.add("ping");
+  if(navigator.vibrate){ try{ navigator.vibrate([120,60,120]); }catch(e){} }
+  else {
+    /* iPhones have no vibration for websites. Flipping a hidden switch control gives a light tap on recent iOS; harmless elsewhere. */
+    try{
+      var lab = document.createElement("label"), inp = document.createElement("input");
+      lab.setAttribute("aria-hidden","true"); lab.style.cssText = "position:fixed;left:-99px;top:0;opacity:0;pointer-events:none";
+      inp.type = "checkbox"; inp.setAttribute("switch",""); inp.tabIndex = -1; lab.appendChild(inp); document.body.appendChild(lab);
+      lab.click(); setTimeout(function(){ lab.click(); }, 140); setTimeout(function(){ lab.remove(); }, 600);
+    }catch(e){}
+  }
+  try{
+    if(AC && AC.state==="running"){
+      [[660,0],[990,0.16]].forEach(function(n){
+        var o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + n[1];
+        o.type = "triangle"; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.25,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);
+        o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+0.25);
+      });
+    }
+  }catch(e){}
+}
+
+/* ---------- Render ---------- */
+function show(name){
+  S.screen = name;
+  ["home","setup","game","end"].forEach(function(s){ $(s).classList.toggle("on", s===name); });
+}
+function lightHome(){
+  var ok = !!L.room;
+  $("hostbtn").disabled = $("joinbtn").disabled = !ok;
+  $("homehint").textContent = ok
+    ? "The host gets a code. Everyone else types it here."
+    : "Can't reach the game server right now. You can still pass one phone around.";
+}
+
+function renderSetup(){
+  var lobby = S.mode==="lobby", host = lobby && amHost(), g = L.g;
+  $("crew-lobby").hidden = !lobby; $("crew-solo").hidden = lobby;
+  $("settings").hidden = lobby && !host;
+  $("leavebtn").textContent = lobby ? "Leave lobby" : "Back";
+  var spicy = lobby && g ? g.spicy : S.spicy;
+  var pace = lobby && g ? g.pace : S.pace, len = lobby && g ? g.len : S.len, types = lobby && g ? g.types : S.types, n;
+
+  if(lobby){
+    $("codebig").textContent = S.code;
+    var ps = players(), chips = $("lobbychips"); chips.innerHTML = "";
+    ps.forEach(function(p){
+      var d = document.createElement("span"); d.className = "chip" + (p.me?" me":"");
+      var b = document.createElement("b"); b.textContent = p.name; d.appendChild(b);
+      if(L.host && L.host.peer===p.peer){ var s = document.createElement("small"); s.textContent = "Host"; d.appendChild(s); }
+      else if(p.me){ var s2 = document.createElement("small"); s2.textContent = "You"; d.appendChild(s2); }
+      chips.appendChild(d);
+    });
+    n = ps.length;
+    var waiting = Date.now()-L.joinedAt > 4000;
+    $("takeover").hidden = !(g && !L.host);
+    $("lobbyhint").textContent = host
+      ? (n<2 ? "Waiting for people to join. You need at least two." : n + " in the lobby. Start when everyone's in.")
+      : !g ? (waiting ? "No host found for " + S.code + ". Check the code with whoever is hosting." : "Looking for the lobby…")
+      : !L.host ? "The host dropped off. Someone can take over."
+      : n + " in the lobby. " + (g.hn||"The host") + " picks the settings and starts: " + (spicy>=2 ? "filthy, " : spicy ? "after dark, " : "") + pace + " pace, " + len + " cards.";
+  } else {
+    var c2 = $("chips"); c2.innerHTML = "";
+    S.players.forEach(function(p,i){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.setAttribute("aria-label","Remove "+p);
+      b.innerHTML = "<b>"+esc(p)+"</b><i aria-hidden=\"true\">×</i>";
+      b.onclick = function(){ S.players.splice(i,1); save(); renderSetup(); };
+      c2.appendChild(b);
+    });
+    n = S.players.length;
+    $("crewhint").textContent = n===0 ? "Add at least two names. Cards call people out by name."
+      : n===1 ? "One more name and you can start." : n + " playing. Tap a name to remove it.";
+  }
+  $("start").disabled = n<2;
+  $("start").textContent = n<2 ? (lobby ? "Waiting for players" : "Add " + (2-n) + " more to start") : "Deal the cards";
+
+  [["vibe",String(lvl(spicy))],["pace",pace],["len",String(len)]].forEach(function(gr){
+    Array.prototype.forEach.call($(gr[0]).children,function(b){ b.setAttribute("aria-pressed", String(b.dataset.v===gr[1])); });
+  });
+  var box = $("types"); box.innerHTML = "";
+  TYPES.forEach(function(t){
+    var on = types.indexOf(t.id)>=0;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "type"; b.id = "type-"+t.id;
+    b.style.setProperty("--tc","var(--c-"+t.id+")");
+    b.setAttribute("aria-pressed", String(on));
+    b.innerHTML = "<span>"+esc(t.label)+"</span><em>"+(on?"In":"Out")+"</em>";
+    b.onclick = function(){
+      var i = S.types.indexOf(t.id);
+      if(i>=0){ if(S.types.length>1) S.types.splice(i,1); } else S.types.push(t.id);
+      S.types = ALL_TYPES.filter(function(x){return S.types.indexOf(x)>=0;});
+      settingsChanged();
+    };
+    box.appendChild(b);
+  });
+}
+function settingsChanged(){
+  save();
+  if(S.mode==="lobby"){ if(amHost()) pushG({pace:S.pace,len:S.len,types:S.types,spicy:S.spicy}); }
+  else renderSetup();
+}
+
+function current(){
+  if(S.mode==="lobby"){ var d = lobbyDeck(L.g); return {deck:d, cur:Math.min(L.g.cur,d.length-1)}; }
+  return {deck:soloDeck, cur:S.cur};
+}
+function renderCard(force){
+  var cc = current(), c = cc.deck[cc.cur]; if(!c) return;
+  var lobby = S.mode==="lobby", host = !lobby || amHost(), g = L.g;
+  var sig = lobby ? L.deckKey+"#"+cc.cur : "solo#"+S.seed+"#"+cc.cur;
+  var fresh = force || sig!==L.shown;
+  if(fresh){
+    L.shown = sig; L.pollSig = "";
+    $("game").style.setProperty("--bg","var(--c-"+c.type+")");
+    $("kicker").textContent = LABEL[c.type];
+    var t = $("text"); t.innerHTML = fillHTML(c.t,c.a,c.b);
+    var len = t.textContent.length;
+    t.className = "text" + (len>95 ? " l" : len>50 ? " m" : "");
+    $("sub").innerHTML = fillHTML((lobby && c.lsub) || c.sub || "", c.a, c.b);
+    $("youre").hidden = !(lobby && c.type!=="ruleover" && (c.a===S.name || c.b===S.name));
+    $("dbl").hidden = !c.dbl;
+    if(!$("youre").hidden) ping();
+    var inner = $("inner"); inner.classList.remove("go"); void inner.offsetWidth; inner.classList.add("go");
+    $("card").scrollTop = 0;
+    $("sheet").classList.remove("on");
+  }
+  $("count").textContent = (cc.cur+1) + " / " + cc.deck.length;
+  $("codetag").hidden = !lobby; $("codetag").textContent = S.code;
+  $("quit").textContent = lobby && !host ? "Leave" : "End game";
+  var live = activeRules(cc.deck, cc.cur), rb = $("rulesbtn");
+  rb.hidden = !live.length;
+  rb.textContent = live.length + (live.length===1 ? " rule in play" : " rules in play");
+
+  var isPoll = lobby && POLL[c.type], revealed = isPoll && g.rev===g.cur, votes = isPoll ? tally(c, cc.cur) : null;
+  if(isPoll) renderPoll(c, cc.cur, votes, revealed); else { $("poll").hidden = true; $("poll").innerHTML = ""; }
+
+  $("back").hidden = !host; $("next").hidden = !host; $("status").hidden = host;
+  $("back").style.visibility = cc.cur>0 ? "visible" : "hidden";
+  if(host){
+    $("next").textContent = isPoll && !revealed ? "Reveal (" + votes.in + " of " + votes.of + " in)"
+      : cc.cur>=cc.deck.length-1 ? "Finish" : "Next card";
+  } else {
+    $("status").textContent = !L.host ? "Host dropped off"
+      : isPoll && !revealed ? votes.in + " of " + votes.of + " voted" : (g.hn||"The host") + " deals the next one";
+    $("takeoverfoot").hidden = !!L.host;
+  }
+}
+
+function tally(c, cur){
+  var ps = players(), res = {of:ps.length, in:0, mine:null, by:{}, names:ps.map(function(p){return p.name;})};
+  ps.forEach(function(p){
+    var v = p.v; if(!v || typeof v!=="object" || v.c!==cur) return;
+    var a = c.type==="vote" ? cleanName(v.a) : (v.a===1||v.a===0 ? v.a : null);
+    if(a===null || a==="") return;
+    if(c.type==="vote" && res.names.indexOf(a)<0) return;
+    res.in++; if(p.me) res.mine = a;
+    (res.by[a] = res.by[a] || []).push(p.name);
+  });
+  return res;
+}
+function renderPoll(c, cur, v, revealed){
+  var sig = JSON.stringify([cur, revealed, v.mine, revealed ? v.by : v.names]);
+  if(sig===L.pollSig) return;
+  L.pollSig = sig;
+  var box = $("poll"); box.hidden = false; box.innerHTML = "";
+  box.className = "poll" + (c.type!=="vote" ? " two" : "");
+  var opts = c.type==="vote" ? v.names.map(function(n){return {a:n,label:n};})
+    : c.opts ? [{a:0,label:c.opts[0]},{a:1,label:c.opts[1]}]
+    : [{a:1,label:"I have"},{a:0,label:"Never"}];
+  if(!revealed){
+    opts.forEach(function(o){
+      var b = document.createElement("button"); b.type = "button"; b.className = "opt";
+      b.textContent = o.label; b.setAttribute("aria-pressed", String(v.mine===o.a));
+      b.onclick = function(){ if(!L.nr) return; L.nr.presence({v:{c:cur,a:o.a}}).catch(function(){}); L.peers = L.nr.peers(); renderCard(); };
+      box.appendChild(b);
+    });
+    return;
+  }
+  var res = document.createElement("div"); res.className = "results";
+  var rows = opts.map(function(o){ return {label:o.label, a:o.a, who:v.by[o.a]||[]}; });
+  if(c.type==="vote") rows = rows.filter(function(r){return r.who.length;}).sort(function(x,y){return y.who.length-x.who.length;});
+  var max = Math.max.apply(null, rows.map(function(r){return r.who.length;}).concat([1]));
+  rows.forEach(function(r){
+    var d = document.createElement("div"); d.className = "row";
+    var s = document.createElement("span"); s.textContent = r.label + (c.type!=="vote" && r.who.length ? ": " + r.who.join(", ") : "");
+    var e = document.createElement("em"); e.textContent = r.who.length;
+    var i = document.createElement("i"), b = document.createElement("b"); b.style.width = (100*r.who.length/max) + "%"; i.appendChild(b);
+    d.appendChild(s); d.appendChild(e); d.appendChild(i); res.appendChild(d);
+  });
+  var verdict = document.createElement("div"); verdict.className = "verdict";
+  var out;
+  if(!v.in) out = "Nobody voted. Everyone drinks " + c.n + ".";
+  else if(c.type==="vote"){
+    var top = rows.filter(function(r){return r.who.length===rows[0].who.length;}).map(function(r){return r.label;});
+    out = top.join(" and ") + (top.length>1 ? " drink " : " drinks ") + c.n + ".";
+  } else if(c.type==="never"){
+    var did = v.by[1]||[];
+    out = did.length ? did.join(", ") + (did.length>1 ? " drink " : " drinks ") + c.n + "." : "Nobody? Suspicious. Everyone drinks one sip.";
+  } else {
+    var x = (v.by[0]||[]), y = (v.by[1]||[]);
+    out = x.length===y.length ? "Dead even. Everyone drinks " + c.n + "."
+      : !x.length || !y.length ? "Unanimous. Nobody drinks, so cheers anyway."
+      : (x.length<y.length ? x : y).join(", ") + ((x.length<y.length ? x : y).length>1 ? " drink " : " drinks ") + c.n + ".";
+  }
+  verdict.textContent = out;
+  res.appendChild(verdict); box.appendChild(res);
+}
+
+function renderEnd(){
+  var lobby = S.mode==="lobby", host = lobby && amHost();
+  var cc = lobby ? {deck:lobbyDeck(L.g), cur:L.g.cur} : {deck:soloDeck, cur:S.cur};
+  var done = cc.cur >= cc.deck.length-1;
+  $("endline").textContent = (done ? "That's the whole deck: " + cc.deck.length + " cards. Every rule is off."
+    : "You got " + (cc.cur+1) + " cards into " + cc.deck.length + ".")
+    + (lobby && !host ? (L.host ? " " + (L.g.hn||"The host") + " can deal another round." : " The host dropped off.") : "");
+  $("again").hidden = lobby && !host;
+  $("again").textContent = lobby ? "Deal again, same lobby" : "Deal again, same crew";
+  $("resume").hidden = lobby || done;
+  $("tosetup").textContent = lobby ? (host ? "Back to the lobby" : "Leave lobby") : "Change players or settings";
+}
+
+/* ---------- Actions ---------- */
+function startGame(){
+  if(S.mode==="lobby"){
+    if(!amHost()) return;
+    var names = players().map(function(p){return p.name;}).slice(0,20);
+    if(names.length<2) return;
+    var seenL = loadSeen(), gs = newSeed();
+    dealt(seenL, buildDeck({seed:gs,base:seenL.base,offs:seenL.offs,spicy:S.spicy,pace:S.pace,len:S.len,types:S.types,players:names}));
+    pushG({st:"playing", seed:gs, base:seenL.base, offs:seenL.offs, spicy:S.spicy, cur:0, rev:-1, roster:names, pace:S.pace, len:S.len, types:S.types});
+    return;
+  }
+  if(S.players.length<2) return;
+  var seen = loadSeen();
+  S.mode = "solo"; S.seed = newSeed(); S.cur = 0; S.base = seen.base; S.offs = seen.offs;
+  soloDeck = buildDeck({seed:S.seed,base:S.base,offs:S.offs,spicy:S.spicy,pace:S.pace,len:S.len,types:S.types,players:S.players});
+  dealt(seen, soloDeck);
+  show("game"); renderCard(true);
+}
+function next(){
+  var cc = current(), c = cc.deck[cc.cur];
+  if(S.mode==="lobby"){
+    if(!amHost()) return;
+    if(POLL[c.type] && L.g.rev!==L.g.cur){ pushG({rev:L.g.cur}); return; }
+    if(cc.cur>=cc.deck.length-1) pushG({st:"ended"}); else pushG({cur:cc.cur+1, rev:-1});
+    return;
+  }
+  if(cc.cur>=cc.deck.length-1){ show("end"); renderEnd(); return; }
+  S.cur++; renderCard();
+}
+function back(){
+  var cc = current(); if(cc.cur<=0) return;
+  if(S.mode==="lobby"){ if(amHost()) pushG({cur:cc.cur-1, rev:-1}); return; }
+  S.cur--; renderCard();
+}
+function takeOver(){ if(L.g && !L.host) pushG({ht:Date.now()}); }
+
+/* ---------- Connection to the lobby server ---------- */
+function makeRoom(){
+  var unloading = false;
+  window.addEventListener("pagehide",function(){ unloading = true; });
+  window.addEventListener("beforeunload",function(){ unloading = true; });
+  function rid(){ var a="abcdefghijklmnopqrstuvwxyz0123456789", s=""; for(var i=0;i<20;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
+  var me, key;
+  try{ me = sessionStorage.getItem("roy.peer"); key = sessionStorage.getItem("roy.key"); }catch(e){}
+  if(!/^[a-z0-9]{20}$/.test(me||"") || !/^[a-z0-9]{20}$/.test(key||"")){
+    me = rid(); key = rid();
+    try{ sessionStorage.setItem("roy.peer", me); sessionStorage.setItem("roy.key", key); }catch(e){}
+  }
+  function join(code){
+    return new Promise(function(resolve, reject){
+      var mine = {}, list = [], handlers = [], onErr = null, done = false, closed = false, busy = false, dirty = false, fails = 0;
+      var es = new EventSource("/events?room="+code+"&peer="+me+"&key="+key);
+      function view(){
+        var seen = false, out = list.map(function(p){
+          var self = p.peer===me; if(self) seen = true;
+          return {peer:p.peer, kind:"viewer", isMe:self, sameTab:self, presence:self ? mine : (p.presence||{})};
+        });
+        if(!seen) out.push({peer:me, kind:"viewer", isMe:true, sameTab:true, presence:mine});
+        return out;
+      }
+      function fire(){ var v = view(); handlers.forEach(function(h){ h({peers:v}); }); }
+      function post(){
+        if(closed) return;
+        if(busy){ dirty = true; return; }
+        busy = true; dirty = false;
+        fetch("/presence",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({room:code,peer:me,key:key,presence:mine})})
+          .catch(function(){ dirty = true; })
+          .then(function(){ busy = false; if(dirty) setTimeout(post, 800); });
+      }
+      var nr = {
+        presence:function(patch){
+          var n = {}; Object.keys(mine).forEach(function(k){ n[k]=mine[k]; });
+          Object.keys(patch).forEach(function(k){ if(patch[k]===null) delete n[k]; else n[k]=patch[k]; });
+          mine = n; post(); return Promise.resolve();
+        },
+        peers:view,
+        onPeers:function(h, err){ handlers.push(h); onErr = err||null; return function(){ handlers = []; onErr = null; }; },
+        leave:function(){
+          closed = true; es.close();
+          try{ navigator.sendBeacon("/leave", new Blob([JSON.stringify({room:code,peer:me,key:key})],{type:"application/json"})); }catch(e){}
+          return Promise.resolve();
+        }
+      };
+      es.addEventListener("peers",function(e){
+        try{ list = JSON.parse(e.data); }catch(err){ return; }
+        fails = 0;
+        if(!done){ done = true; resolve(nr); }
+        fire();
+      });
+      es.onopen = function(){ fails = 0; if(done) post(); };
+      es.onerror = function(){
+        if(unloading) return;
+        fails++;
+        if(!done){ done = true; closed = true; es.close(); reject(new Error("unreachable")); return; }
+        if(es.readyState===2 || fails>30){ closed = true; es.close(); if(onErr) onErr({code:"unavailable"}); }
+      };
+    });
+  }
+  return {join:join};
+}
+
+/* ---------- Events ---------- */
+$("invite").onclick = function(){
+  var btn = this, url = location.origin + location.pathname + "#" + S.code;
+  function said(t){ btn.textContent = t; setTimeout(function(){ btn.textContent = "Copy invite link"; }, 1800); }
+  if(navigator.share){ navigator.share({title:"Round's On You", text:"Join my lobby: " + S.code, url:url}).catch(function(){}); return; }
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){ said("Link copied"); }, function(){ said(url); });
+  else said(url);
+};
+$("myname").addEventListener("input",function(){ S.name = cleanName(this.value); });
+$("myname").addEventListener("change",save);
+$("hostbtn").onclick = function(){ enterLobby(randomCode(), true); };
+$("joinform").addEventListener("submit",function(e){
+  e.preventDefault();
+  var code = $("codein").value.toUpperCase().replace(/[^A-Z]/g,"");
+  if(code.length!==4){ $("homehint").textContent = "The code is four letters."; $("codein").focus(); return; }
+  enterLobby(code, false);
+});
+$("solobtn").onclick = function(){ S.mode = "solo"; show("setup"); renderSetup(); };
+$("leavebtn").onclick = function(){ if(S.mode==="lobby") leaveLobby(); else { S.mode="home"; show("home"); } };
+$("takeover").onclick = takeOver;
+$("addform").addEventListener("submit",function(e){
+  e.preventDefault();
+  var inp = $("name"), v = cleanName(inp.value);
+  if(!v) return;
+  if(S.players.some(function(p){return p.toLowerCase()===v.toLowerCase();})){ $("crewhint").textContent = v + " is already in. Add a last initial to tell them apart."; inp.select(); return; }
+  if(S.players.length>=20){ $("crewhint").textContent = "20 players is the limit."; return; }
+  S.players.push(v); inp.value = ""; save(); renderSetup(); inp.focus();
+});
+$("vibe").addEventListener("click",function(e){ var b=e.target.closest("button"); if(b){ S.spicy=lvl(b.dataset.v); settingsChanged(); } });
+$("pace").addEventListener("click",function(e){ var b=e.target.closest("button"); if(b){ S.pace=b.dataset.v; settingsChanged(); } });
+$("len").addEventListener("click",function(e){ var b=e.target.closest("button"); if(b){ S.len=+b.dataset.v; settingsChanged(); } });
+$("start").onclick = startGame;
+$("next").onclick = next;
+$("back").onclick = back;
+$("card").addEventListener("click",function(e){ if(S.mode==="solo" && !e.target.closest("button")) next(); });
+$("quit").onclick = function(){
+  if(S.mode==="lobby"){ if(amHost()) pushG({st:"ended"}); else leaveLobby(); }
+  else { show("end"); renderEnd(); }
+};
+$("again").onclick = startGame;
+$("resume").onclick = function(){ show("game"); renderCard(true); };
+$("tosetup").onclick = function(){
+  if(S.mode==="lobby"){ if(amHost()) pushG({st:"lobby"}); else leaveLobby(); }
+  else { show("setup"); renderSetup(); }
+};
+$("rulesbtn").onclick = function(){
+  var cc = current();
+  $("rulelist").innerHTML = activeRules(cc.deck, cc.cur).map(function(r){return "<li>"+fillHTML(r.t,r.a,r.b)+"</li>";}).join("");
+  $("sheet").classList.add("on"); $("closesheet").focus();
+};
+$("closesheet").onclick = function(){ $("sheet").classList.remove("on"); };
+$("sheet").addEventListener("click",function(e){ if(e.target===this) this.classList.remove("on"); });
+document.addEventListener("keydown",function(e){
+  if(S.screen!=="game") return;
+  if(e.key==="Escape"){ $("sheet").classList.remove("on"); return; }
+  if($("sheet").classList.contains("on")) return;
+  if(e.key==="ArrowRight"){ e.preventDefault(); next(); }
+  else if(e.key==="ArrowLeft"){ e.preventDefault(); back(); }
+});
+
+/* A footer take-over control for guests when the host vanishes mid-game. */
+(function(){
+  var b = document.createElement("button");
+  b.type = "button"; b.id = "takeoverfoot"; b.className = "pill solid"; b.textContent = "Take over"; b.hidden = true;
+  b.onclick = takeOver;
+  $("status").after(b);
+})();
+
+/* ---------- Boot ---------- */
+function boot(saved){
+  load();
+  var rejoin = null;
+  if(saved && typeof saved==="object" && saved.mode){
+    ["players","pace","len","types","seed","cur","name"].forEach(function(k){ if(saved[k]!==undefined) S[k]=saved[k]; });
+    if(saved.mode==="solo"){
+      S.mode = "solo";
+      if(saved.screen==="game" || saved.screen==="end") soloDeck = buildDeck({seed:S.seed,base:S.base,offs:S.offs,spicy:S.spicy,pace:S.pace,len:S.len,types:S.types,players:S.players});
+    } else if(saved.mode==="lobby" && saved.code) rejoin = saved.code;
+  }
+  $("myname").value = S.name;
+  var h = (location.hash||"").replace(/[^A-Za-z]/g,"").toUpperCase();
+  if(rejoin || h.length===4) $("codein").value = rejoin || h;
+
+  if(S.mode==="solo" && soloDeck.length && saved.screen==="game"){ show("game"); renderCard(true); }
+  else if(S.mode==="solo" && soloDeck.length && saved.screen==="end"){ show("end"); renderEnd(); }
+  else if(S.mode==="solo"){ show("setup"); renderSetup(); }
+  else show("home");
+
+  L.room = makeRoom(); lightHome();
+  var was = ""; try{ was = sessionStorage.getItem("roy.in")||""; }catch(e){}
+  if(S.name && was && (!h || h===was)){ $("codein").value = was; enterLobby(was, false); }
+  else if(h.length===4) $("homehint").textContent = "You're invited to lobby " + h + ". Type your name and tap Join.";
+}
+boot({});
+})();
+</script>
+</body>
+</html>
